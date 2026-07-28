@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Crash Game</title>
+    <style>
+        /* Глобальные стили с использованием переменных Telegram */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        body {
+            background: var(--tg-theme-bg-color, #1c1c1e);
+            color: var(--tg-theme-text-color, #ffffff);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 16px;
+            transition: background 0.3s, color 0.3s;
+        }
+        .container {
+            max-width: 420px;
+            width: 100%;
+            background: var(--tg-theme-secondary-bg-color, #2c2c2e);
+            border-radius: 32px;
+            padding: 24px 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.06);
+            transition: background 0.3s;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            opacity: 0.7;
+            margin-bottom: 8px;
+        }
+        .multiplier {
+            font-size: 56px;
+            font-weight: 800;
+            text-align: center;
+            margin: 16px 0 8px;
+            letter-spacing: 1px;
+            color: #ffd700;
+            text-shadow: 0 0 30px rgba(255,215,0,0.2);
+            transition: color 0.3s, text-shadow 0.3s;
+            font-variant-numeric: tabular-nums;
+        }
+        .multiplier.crashed {
+            color: #ff3b30;
+            text-shadow: 0 0 30px rgba(255,59,48,0.4);
+        }
+        .multiplier.cashed {
+            color: #34c759;
+            text-shadow: 0 0 30px rgba(52,199,89,0.4);
+        }
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+            margin: 16px 0 20px;
+        }
+        .info-item {
+            background: rgba(255,255,255,0.05);
+            border-radius: 14px;
+            padding: 10px 6px;
+            text-align: center;
+        }
+        .info-item .label {
+            font-size: 11px;
+            opacity: 0.5;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .info-item .value {
+            font-size: 18px;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin: 16px 0;
+        }
+        .btn {
+            flex: 1;
+            padding: 14px 0;
+            border: none;
+            border-radius: 16px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            background: var(--tg-theme-button-color, #007aff);
+            color: var(--tg-theme-button-text-color, #ffffff);
+            touch-action: manipulation;
+        }
+        .btn:active {
+            transform: scale(0.95);
+            opacity: 0.8;
+        }
+        .btn:disabled {
+            opacity: 0.3;
+            pointer-events: none;
+        }
+        .btn-success {
+            background: #34c759;
+        }
+        .btn-danger {
+            background: #ff3b30;
+        }
+        .btn-secondary {
+            background: var(--tg-theme-secondary-bg-color, #3a3a3c);
+            color: var(--tg-theme-text-color, #ffffff);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .auto-section {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin: 12px 0 16px;
+        }
+        .auto-section input {
+            flex: 1;
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.15);
+            background: rgba(255,255,255,0.05);
+            color: var(--tg-theme-text-color, #ffffff);
+            font-size: 16px;
+            transition: border 0.2s;
+        }
+        .auto-section input:focus {
+            outline: none;
+            border-color: #007aff;
+        }
+        .auto-section .btn {
+            flex: 0 0 auto;
+            padding: 10px 18px;
+            font-size: 14px;
+        }
+        .history {
+            margin-top: 16px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+            padding-top: 14px;
+        }
+        .history-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .history-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            max-height: 80px;
+            overflow-y: auto;
+        }
+        .history-item {
+            background: rgba(255,255,255,0.06);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        .history-item.win {
+            color: #34c759;
+        }
+        .history-item.lose {
+            color: #ff3b30;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            background: rgba(255,215,0,0.15);
+            color: #ffd700;
+        }
+        .status-badge.crashed {
+            background: rgba(255,59,48,0.15);
+            color: #ff3b30;
+        }
+        .status-badge.cashed {
+            background: rgba(52,199,89,0.15);
+            color: #34c759;
+        }
+        /* Анимация для множителя при изменении */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+        .multiplier.updated {
+            animation: pulse 0.15s ease;
+        }
+        /* Стили для скролла истории */
+        .history-list::-webkit-scrollbar {
+            width: 4px;
+        }
+        .history-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .history-list::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.2);
+            border-radius: 4px;
+        }
+        /* Адаптация под маленькие экраны */
+        @media (max-width: 400px) {
+            .multiplier { font-size: 42px; }
+            .info-grid { grid-template-columns: 1fr 1fr; }
+            .btn { font-size: 14px; padding: 12px 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="app">
+        <!-- Шапка -->
+        <div class="header">
+            <span>💰 Ставка: <span id="betDisplay">0</span> LUX</span>
+            <span id="statusBadge" class="status-badge">● В процессе</span>
+        </div>
+
+        <!-- Множитель -->
+        <div class="multiplier" id="multiplierDisplay">1.00x</div>
+
+        <!-- Информационные блоки -->
+        <div class="info-grid">
+            <div class="info-item">
+                <div class="label">Потенциальный выигрыш</div>
+                <div class="value" id="potentialWin">0 LUX</div>
+            </div>
+            <div class="info-item">
+                <div class="label">Точка краша</div>
+                <div class="value" id="crashPoint">-</div>
+            </div>
+            <div class="info-item">
+                <div class="label">Авто-вывод</div>
+                <div class="value" id="autoDisplay">откл</div>
+            </div>
+        </div>
+
+        <!-- Кнопки действий -->
+        <div class="btn-group">
+            <button class="btn btn-success" id="cashoutBtn">💰 Забрать</button>
+            <button class="btn btn-danger" id="repeatBtn" disabled>🔄 Повторить</button>
+        </div>
+
+        <!-- Авто-вывод -->
+        <div class="auto-section">
+            <input type="number" id="autoInput" placeholder="Авто-вывод (x)" step="0.01" min="1.01">
+            <button class="btn btn-secondary" id="setAutoBtn">Установить</button>
+        </div>
+
+        <!-- История крашей -->
+        <div class="history">
+            <div class="history-title">📊 История крашей</div>
+            <div class="history-list" id="historyList"></div>
+        </div>
+    </div>
+
+    <script src="https://telegram.org/js/telegram-web-app.js?56"></script>
+    <script>
+        // Инициализация Telegram WebApp
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        // Получаем game_id из URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const gameId = urlParams.get('game_id');
+
+        if (!gameId) {
+            document.body.innerHTML = '<h2 style="text-align:center;margin-top:40px;">❌ Ошибка: отсутствует идентификатор игры</h2>';
+            tg.close();
+        }
+
+        // --- Состояние ---
+        let state = {
+            gameId: gameId,
+            bet: 0,
+            multiplier: 1.0,
+            finished: false,
+            cashedOut: false,
+            crashPoint: null,
+            autoCashout: null
+        };
+        let updateInterval = null;
+        let isUpdating = false;
+
+        // --- DOM элементы ---
+        const betDisplay = document.getElementById('betDisplay');
+        const multiplierDisplay = document.getElementById('multiplierDisplay');
+        const potentialWin = document.getElementById('potentialWin');
+        const crashPointDisplay = document.getElementById('crashPoint');
+        const autoDisplay = document.getElementById('autoDisplay');
+        const statusBadge = document.getElementById('statusBadge');
+        const cashoutBtn = document.getElementById('cashoutBtn');
+        const repeatBtn = document.getElementById('repeatBtn');
+        const historyList = document.getElementById('historyList');
+        const autoInput = document.getElementById('autoInput');
+        const setAutoBtn = document.getElementById('setAutoBtn');
+
+        // --- Вспомогательные функции ---
+        function formatNumber(num) {
+            return Number(num).toLocaleString('ru-RU');
+        }
+
+        // --- Отправка данных в бот ---
+        function sendToBot(action, payload = {}) {
+            const data = {
+                action: action,
+                game_id: state.gameId,
+                ...payload
+            };
+            tg.sendData(JSON.stringify(data));
+        }
+
+        // --- Обработка ответов от бота ---
+        tg.onEvent('web_app_data', (received) => {
+            try {
+                const response = JSON.parse(received.data);
+                if (response.error) {
+                    alert('Ошибка: ' + response.error);
+                    return;
+                }
+
+                // Обновление состояния игры
+                if (response.state) {
+                    const s = response.state;
+                    state.bet = s.bet || state.bet;
+                    state.multiplier = s.multiplier || state.multiplier;
+                    state.finished = s.finished || false;
+                    state.cashedOut = s.cashedOut || false;
+                    state.crashPoint = s.crash_point || null;
+                    if (s.auto_cashout !== undefined) {
+                        state.autoCashout = s.auto_cashout;
+                    }
+                    updateUI();
+                }
+
+                // Обработка кэшаута
+                if (response.state === 'cashed_out') {
+                    state.finished = true;
+                    state.cashedOut = true;
+                    updateUI();
+                    alert(`🎉 Вы выиграли ${formatNumber(response.win)} LUX!\nМножитель: ${response.multiplier.toFixed(2)}x`);
+                    // Останавливаем обновления
+                    stopPolling();
+                }
+
+                // Новая игра создана
+                if (response.status === 'new_game_created') {
+                    state.gameId = response.game_id;
+                    state.bet = response.bet || state.bet;
+                    state.multiplier = 1.0;
+                    state.finished = false;
+                    state.cashedOut = false;
+                    state.crashPoint = null;
+                    startPolling();
+                    updateUI();
+                }
+
+                // Авто-вывод установлен
+                if (response.auto_cashout !== undefined) {
+                    state.autoCashout = response.auto_cashout;
+                    autoInput.value = state.autoCashout || '';
+                    updateUI();
+                }
+
+                // История
+                if (response.history) {
+                    renderHistory(response.history);
+                }
+            } catch (e) {
+                console.error('Ошибка обработки ответа:', e);
+            }
+        });
+
+        // --- Запрос состояния ---
+        function fetchState() {
+            if (isUpdating) return;
+            isUpdating = true;
+            sendToBot('get_state');
+            // Ответ придёт асинхронно, сбросим флаг через небольшую задержку
+            setTimeout(() => { isUpdating = false; }, 300);
+        }
+
+        // --- Периодический опрос ---
+        function startPolling() {
+            if (updateInterval) clearInterval(updateInterval);
+            // Первый запрос сразу
+            fetchState();
+            updateInterval = setInterval(() => {
+                // Если игра завершена – не опрашиваем
+                if (state.finished) {
+                    stopPolling();
+                    return;
+                }
+                fetchState();
+            }, 200); // 200 мс
+        }
+
+        function stopPolling() {
+            if (updateInterval) {
+                clearInterval(updateInterval);
+                updateInterval = null;
+            }
+        }
+
+        // --- Обновление UI ---
+        function updateUI() {
+            // Ставка
+            betDisplay.textContent = formatNumber(state.bet);
+
+            // Множитель
+            multiplierDisplay.textContent = state.multiplier.toFixed(2) + 'x';
+            multiplierDisplay.classList.remove('updated', 'crashed', 'cashed');
+            if (state.finished && !state.cashedOut) {
+                multiplierDisplay.classList.add('crashed');
+                statusBadge.textContent = '● Краш!';
+                statusBadge.className = 'status-badge crashed';
+            } else if (state.cashedOut) {
+                multiplierDisplay.classList.add('cashed');
+                statusBadge.textContent = '● Выигрыш забран';
+                statusBadge.className = 'status-badge cashed';
+            } else {
+                statusBadge.textContent = '● В процессе';
+                statusBadge.className = 'status-badge';
+            }
+            // Анимация при изменении множителя (если не краш)
+            if (!state.finished && !state.cashedOut) {
+                multiplierDisplay.classList.add('updated');
+                setTimeout(() => multiplierDisplay.classList.remove('updated'), 150);
+            }
+
+            // Потенциальный выигрыш
+            const potential = Math.floor(state.bet * state.multiplier);
+            potentialWin.textContent = formatNumber(potential) + ' LUX';
+
+            // Точка краша
+            if (state.crashPoint) {
+                crashPointDisplay.textContent = state.crashPoint.toFixed(2) + 'x';
+            } else {
+                crashPointDisplay.textContent = '-';
+            }
+
+            // Авто-вывод
+            if (state.autoCashout) {
+                autoDisplay.textContent = state.autoCashout.toFixed(2) + 'x';
+            } else {
+                autoDisplay.textContent = 'откл';
+            }
+
+            // Кнопки
+            cashoutBtn.disabled = state.finished || state.cashedOut;
+            repeatBtn.disabled = !state.finished;
+
+            // Автоматический кэшаут, если достигнут порог
+            if (state.autoCashout && !state.finished && !state.cashedOut) {
+                if (state.multiplier >= state.autoCashout) {
+                    // Отключаем авто-вывод, чтобы не зациклиться
+                    // Но мы его обработаем в следующем запросе, но чтобы не ждать, вызовем сразу
+                    cashoutBtn.click();
+                }
+            }
+        }
+
+        // --- Отрисовка истории ---
+        function renderHistory(history) {
+            historyList.innerHTML = '';
+            if (!history || history.length === 0) {
+                historyList.innerHTML = '<span style="opacity:0.5;">Нет данных</span>';
+                return;
+            }
+            // Берём последние 20 записей
+            const items = history.slice(0, 20);
+            items.forEach(item => {
+                const el = document.createElement('span');
+                el.className = 'history-item ' + (item.profit > 0 ? 'win' : 'lose');
+                el.textContent = item.multiplier.toFixed(2) + 'x';
+                historyList.appendChild(el);
+            });
+        }
+
+        // --- Обработчики кнопок ---
+        cashoutBtn.addEventListener('click', () => {
+            if (state.finished || state.cashedOut) return;
+            sendToBot('cashout');
+        });
+
+        repeatBtn.addEventListener('click', () => {
+            if (!state.finished) return;
+            if (state.bet === 0) {
+                alert('Ставка не определена');
+                return;
+            }
+            sendToBot('new_game', { bet: state.bet });
+        });
+
+        setAutoBtn.addEventListener('click', () => {
+            const val = parseFloat(autoInput.value);
+            if (isNaN(val) || val <= 1.0) {
+                alert('Введите коэффициент больше 1.0 (например, 1.50)');
+                return;
+            }
+            sendToBot('auto_cashout', { multiplier: val });
+            autoInput.value = '';
+        });
+
+        // --- Инициализация ---
+        tg.ready();
+        startPolling();
+
+        // При закрытии WebApp останавливаем опрос
+        tg.onEvent('view_closed', () => {
+            stopPolling();
+        });
+
+        // Обработка ошибок сети
+        window.addEventListener('error', (e) => {
+            console.error('Global error:', e);
+        });
+
+        console.log('Crash WebApp инициализирован, gameId:', gameId);
+    </script>
+</body>
+</html>
